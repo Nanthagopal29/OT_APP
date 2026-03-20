@@ -1,0 +1,119 @@
+{% load static %}
+{% load pwa %}
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0, viewport-fit=cover">
+  <title>Navigation | OT APP</title>
+  {% progressive_web_app_meta %}
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="icon" href="{% static 'images/ot.ico' %}" type="image/x-icon">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    body { 
+      font-family: 'Montserrat', sans-serif; 
+      -webkit-tap-highlight-color: transparent;
+      background-color: #f8fafc;
+    }
+    /* Fixed screen layout */
+    html, body { 
+      overflow: hidden; 
+      height: 100%; 
+      position: fixed; 
+      width: 100%; 
+    }
+    .safe-top { padding-top: env(safe-area-inset-top); }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+    
+    .glass-bg { background: linear-gradient(135deg, #2E5C80 0%, #1e3a52 100%); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+  </style>
+</head>
+
+<body class="flex flex-col">
+
+  <header class="glass-bg safe-top pt-6 pb-12 px-6 text-center shadow-lg flex-shrink-0 z-20">
+    <div class="flex flex-col items-center">
+        <h1 class="text-white text-xl font-bold tracking-[0.2em] uppercase mb-2">Navigation</h1>
+        {% if staff %}
+          <div class="bg-white/10 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/20">
+            <p class="text-white text-xs font-medium">Hello, {{ staff.name }}</p>
+          </div>
+        {% endif %}
+    </div>
+  </header>
+
+  <main class="flex-grow flex flex-col -mt-8 bg-white rounded-t-[32px] shadow-2xl overflow-hidden relative border-t border-gray-100 z-30">
+    
+    <div class="flex-grow overflow-y-auto px-6 py-8 no-scrollbar">
+      <div class="max-w-md mx-auto space-y-4">
+
+        <button onclick="window.location.href = '{% url 'request_ot' emp_code %}';"
+                class="group w-full bg-gray-50 border border-gray-100 p-4 rounded-2xl flex items-center shadow-sm active:scale-95 transition-all">
+          <div class="w-14 h-14 bg-blue-100 rounded-xl flex items-center justify-center mr-4 group-hover:bg-blue-200 transition-colors">
+            <img src="{% static 'images/form.png' %}" class="w-7 h-7 object-contain" alt="Icon">
+          </div>
+          <div class="text-left">
+            <p class="text-lg font-bold text-gray-800 leading-tight">OT Request</p>
+            <p class="text-xs text-gray-400 font-semibold">Submit a new request</p>
+          </div>
+          <i class="fa-solid fa-chevron-right ml-auto text-gray-300"></i>
+        </button>
+
+        {% if is_hod %}
+        <button onclick="window.location.href = '{% url 'hod' %}';"
+                class="group w-full bg-gray-50 border border-gray-100 p-4 rounded-2xl flex items-center shadow-sm active:scale-95 transition-all">
+          <div class="w-14 h-14 bg-green-100 rounded-xl flex items-center justify-center mr-4 group-hover:bg-green-200 transition-colors">
+            <img src="{% static 'images/verified.png' %}" class="w-7 h-7 object-contain" alt="Icon">
+          </div>
+          <div class="text-left">
+            <p class="text-lg font-bold text-gray-800 leading-tight">HOD Approval</p>
+            <p class="text-xs text-gray-400 font-semibold">Verify pending requests</p>
+          </div>
+          <i class="fa-solid fa-chevron-right ml-auto text-gray-300"></i>
+        </button>
+        {% endif %}
+
+        {% if is_hr %}
+        <button onclick="window.location.href = '{% url 'hr' %}';"
+                class="group w-full bg-gray-50 border border-gray-100 p-4 rounded-2xl flex items-center shadow-sm active:scale-95 transition-all">
+          <div class="w-14 h-14 bg-cyan-100 rounded-xl flex items-center justify-center mr-4 group-hover:bg-cyan-200 transition-colors">
+            <img src="{% static 'images/approved.png' %}" class="w-7 h-7 object-contain" alt="Icon">
+          </div>
+          <div class="text-left">
+            <p class="text-lg font-bold text-gray-800 leading-tight">HR Approval</p>
+            <p class="text-xs text-gray-400 font-semibold">Final verification</p>
+          </div>
+          <i class="fa-solid fa-chevron-right ml-auto text-gray-300"></i>
+        </button>
+        {% endif %}
+
+        <button onclick="window.location.href = '{% url 'status' emp_code %}';"
+                class="group w-full bg-gray-50 border border-gray-100 p-4 rounded-2xl flex items-center shadow-sm active:scale-95 transition-all">
+          <div class="w-14 h-14 bg-red-100 rounded-xl flex items-center justify-center mr-4 group-hover:bg-red-200 transition-colors">
+            <img src="{% static 'images/folder (1).png' %}" class="w-7 h-7 object-contain" alt="Icon">
+          </div>
+          <div class="text-left">
+            <p class="text-lg font-bold text-gray-800 leading-tight">OT Statement</p>
+            <p class="text-xs text-gray-400 font-semibold">View your history</p>
+          </div>
+          <i class="fa-solid fa-chevron-right ml-auto text-gray-300"></i>
+        </button>
+
+      </div>
+    </div>
+
+
+      <div class="w-md w-full mx-auto mb-2 px-2">
+        <button onclick="window.location.href='/'"
+                class="w-full py-5 bg-[#2E5C80] border-2 rounded-lg font-semibold text-white transition-all text-lg sm:text-base min-h-[44px] hover:bg-[#1e3a52]">
+          <span>Logout</span>
+          <i class="fa-solid fa-arrow-right-from-bracket text-sm opacity-80"></i>
+        </button>
+      </div>
+  </main>
+</body>
+</html>

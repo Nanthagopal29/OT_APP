@@ -1,0 +1,399 @@
+{% load static %}
+{% load pwa %}
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0, viewport-fit=cover">
+  <title>HOD Approval | OT APP</title>
+  {% progressive_web_app_meta %}
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    body { font-family: 'Montserrat', sans-serif; -webkit-tap-highlight-color: transparent; background-color: #f8fafc; }
+    html, body { overflow: hidden; height: 100%; position: fixed; width: 100%; }
+    .safe-top { padding-top: env(safe-area-inset-top); }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+    .glass-bg { background: linear-gradient(135deg, #2E5C80 0%, #1e3a52 100%); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    
+    /* Animation for card removal */
+    .card-removed { transform: scale(0.9); opacity: 0; transition: all 0.3s ease; }
+
+    /* Desktop Table Styling */
+    .desktop-table { border-separate: separate; border-spacing: 0 8px; }
+    .desktop-table tr { box-shadow: 0 1px 3px rgba(0,0,0,0.02); }
+    .desktop-table td { background-color: #f9fafb; transition: background-color 0.2s; }
+    .desktop-table tr:hover td { background-color: #f3f4f6; }
+  </style>
+</head>
+
+<body class="flex flex-col">
+
+  <header class="glass-bg safe-top pt-4 pb-12 px-6 shadow-lg flex-shrink-0 z-20">
+    <div class="max-w-7xl mx-auto flex justify-between items-center">
+        <div class="w-10"></div>
+        <h1 class="text-white text-lg font-bold tracking-[0.2em] uppercase text-center flex-1">HOD Approval</h1>
+        <div class="w-10"></div>
+    </div>
+  </header>
+
+  <main class="flex-grow flex flex-col -mt-8 bg-white rounded-t-[32px] shadow-2xl overflow-hidden relative border-t border-gray-100 z-30">
+    
+    <div class="flex-grow overflow-y-auto px-4 py-8 no-scrollbar">
+      <div class="max-w-7xl mx-auto pb-20">
+        
+        <div class="grid grid-cols-1 gap-4 md:hidden">
+            {% for staff in staff %}
+            <div class="bg-gray-50/50 border border-gray-100 rounded-2xl p-4 relative flex flex-col transition-all duration-200" 
+                 data-sl="{{ staff.sl }}" id="card_mobile_{{ staff.sl }}">
+              
+              <div class="text-right text-[10px] font-bold text-red-500 uppercase tracking-widest mb-3">
+                  {{ staff.date }}
+              </div>
+              
+              <div class="flex items-start gap-4 mb-4">
+                <div class="w-16 h-20 flex-shrink-0 border-2 border-gray-800 rounded-lg overflow-hidden bg-gray-100 shadow-sm">
+                    {% if staff.photo %}
+                      <img src="{{ staff.photo }}" class="object-cover w-full h-full" alt="User">
+                    {% else %}
+                      <img src="{% static 'images/user.png' %}" class="object-cover w-full h-full" alt="User">
+                    {% endif %}
+                </div>
+
+                <div class="flex-1 min-w-0">
+                  <div class="font-bold text-gray-900 text-sm leading-tight mb-1">
+                      {{ staff.code }} - {{ staff.name|default:"" }}
+                  </div>
+                  <div class="text-[10px] font-bold text-gray-400 uppercase tracking-wider truncate mb-2">
+                      {{ staff.dept }} • {{ staff.cat }}
+                  </div>
+                  <div class="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded-lg border border-blue-100 inline-block">
+                      {{ staff.fromtime|default:"" }} - {{ staff.totime|default:"" }}
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-white p-3 rounded-xl border border-gray-100 mb-4">
+                  <p class="text-[11px] font-semibold text-gray-600 italic leading-snug">"{{ staff.purpose|default:"No purpose provided" }}"</p>
+              </div>
+
+              <div class="mt-auto space-y-3">
+                  <div class="flex justify-between items-center px-1">
+                      <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Calculated Time</span>
+                      <span class="text-xs font-bold text-gray-700 bg-gray-100 px-3 py-1 rounded-full">{{ staff.otmin|default:"0" }} Mins</span>
+                  </div>
+                  
+                  <div class="grid grid-cols-3 gap-2">
+                    <button class="py-2.5 bg-amber-50 text-amber-700 border border-amber-100 rounded-xl font-bold text-[10px] uppercase tracking-tighter active:scale-95 transition-all"
+                            onclick="showCorrectionModal({{ staff.sl }}, '{{ staff.date|escapejs }}', '{{ staff.otmin|default:'0' }}')">
+                      Correction
+                    </button>
+                    <button class="py-2.5 bg-red-50 text-red-700 border border-red-100 rounded-xl font-bold text-[10px] uppercase tracking-tighter active:scale-95 transition-all"
+                            onclick="openRejectModal({{ staff.sl }}, '{{ staff.date|escapejs }}')">
+                      Reject
+                    </button> 
+                    <button class="py-2.5 bg-green-500 text-white rounded-xl font-bold text-[10px] uppercase tracking-tighter shadow-lg shadow-green-200 active:scale-95 transition-all"
+                            onclick="openApproveModal({{ staff.sl }}, '{{ staff.date|escapejs }}', '{{ staff.otmin|default:'0' }}')">
+                      Approve
+                    </button> 
+                  </div>
+              </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="hidden md:block">
+            <table class="w-full desktop-table border-separate border-spacing-y-2">
+                <thead>
+                    <tr class="text-[10px] font-bold text-gray-400 uppercase tracking-widest text-left">
+                        <th class="px-6 py-2">Staff Details</th>
+                        <th class="px-4 py-2">Date</th>
+                        <th class="px-4 py-2">OT Window</th>
+                        <th class="px-4 py-2">Mins</th>
+                        <th class="px-4 py-2">Purpose</th>
+                        <th class="px-4 py-2 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for staff in staff %}
+                    <tr id="card_desktop_{{ staff.sl }}">
+                        <td class="px-6 py-4 rounded-l-2xl">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 border border-gray-200 rounded-lg overflow-hidden bg-gray-50">
+                                    <img src="{{ staff.photo|default:'/static/images/user.png' }}" class="object-cover w-full h-full">
+                                </div>
+                                <div class="flex flex-col">
+                                    <span class="text-sm font-bold text-gray-900">{{ staff.code }}</span>
+                                    <span class="text-[10px] font-bold text-gray-400 uppercase">{{ staff.name }}</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-4 py-4 text-xs font-bold text-red-500 uppercase">{{ staff.date }}</td>
+                        <td class="px-4 py-4 text-xs font-bold text-blue-600">{{ staff.fromtime }} - {{ staff.totime }}</td>
+                        <td class="px-4 py-4 text-xs font-bold text-gray-700">{{ staff.otmin }}m</td>
+                        <td class="px-4 py-4 text-[11px] text-gray-500 italic max-w-xs truncate">{{ staff.purpose }}</td>
+                        <td class="px-4 py-4 rounded-r-2xl text-right">
+                            <div class="flex justify-end gap-2">
+                                <button onclick="showCorrectionModal({{ staff.sl }}, '{{ staff.date|escapejs }}', '{{ staff.otmin|default:'0' }}')" 
+                                        class="p-2 text-amber-600 hover:bg-amber-100 rounded-lg transition-all"><i class="fa-solid fa-pen-to-square"></i></button>
+                                <button onclick="openRejectModal({{ staff.sl }}, '{{ staff.date|escapejs }}')" 
+                                        class="p-2 text-red-600 hover:bg-red-100 rounded-lg transition-all"><i class="fa-solid fa-xmark"></i></button>
+                                <button onclick="openApproveModal({{ staff.sl }}, '{{ staff.date|escapejs }}', '{{ staff.otmin|default:'0' }}')" 
+                                        class="p-2 text-green-600 hover:bg-green-100 rounded-lg transition-all"><i class="fa-solid fa-check"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if not staff %}
+        <div class="col-span-full flex flex-col items-center justify-center py-20 text-center">
+            <i class="fa-solid fa-clipboard-check text-gray-200 text-6xl mb-4"></i>
+            <p class="text-gray-400 font-bold">All caught up! No pending requests.</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="px-2 mb-2 bg-white border-t border-gray-50 safe-bottom flex-shrink-0">
+        <button onclick="window.location.href = '{% url 'navi' %}';"
+                 class="w-full py-5 bg-[#2E5C80] border-2 rounded-lg font-semibold text-white transition-all text-lg sm:text-base min-h-[44px] hover:bg-[#1e3a52]">
+          <i class="fa-solid fa-arrow-left"></i> Back to Menu
+        </button>
+    </div>
+    
+  </main>
+
+  <div id="correctionModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-[32px] p-8 w-full max-w-sm transform transition-all duration-300 scale-0 opacity-0 shadow-2xl" id="correctionContent">
+      <div class="text-center mb-6">
+        <h3 class="text-2xl font-bold text-gray-800" id="correctionDateDisplay">--</h3>
+        <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1">OT Correction</p>
+      </div>
+      <div class="space-y-4 mb-8">
+          <div class="flex justify-between items-center bg-gray-50 p-3 rounded-xl border border-gray-100">
+              <span class="text-xs font-bold text-gray-400">Max Allowed</span>
+              <span class="text-sm font-bold text-gray-700"><span id="allowedOtText">0</span> Mins</span>
+          </div>
+          <input type="number" id="correctionMinutes" placeholder="Corrected Mins" oninput="limitCorrection(this)"
+                 class="w-full h-16 text-center text-3xl font-bold text-[#2E5C80] border-2 border-gray-100 rounded-2xl focus:border-[#2E5C80] outline-none bg-gray-50/50">
+      </div>
+      <div class="flex gap-3">
+          <button class="flex-1 py-4 bg-gray-100 text-gray-500 font-bold rounded-2xl active:scale-95" onclick="closeCorrectionModal()">Cancel</button>
+          <button class="flex-1 py-4 bg-[#2E5C80] text-white font-bold rounded-2xl shadow-lg active:scale-95" onclick="submitCorrection()">Update</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="approveConfirmModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-[32px] p-8 w-full max-w-sm text-center transform transition-all duration-300 scale-0 opacity-0 shadow-2xl" id="approveConfirmContent">
+        <div class="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4 border-2 border-blue-100 text-2xl">
+            <i class="fa-solid fa-question"></i>
+        </div>
+        <h3 class="text-xl font-bold text-gray-900 mb-2">Confirm Action</h3>
+        <p class="text-gray-500 text-sm mb-6 font-medium" id="approveConfirmText">Approve this request?</p>
+        <div class="flex gap-3">
+            <button class="flex-1 py-4 bg-gray-100 text-gray-500 font-bold rounded-2xl active:scale-95" onclick="closeApproveModal()">Cancel</button>
+            <button class="flex-1 py-4 bg-[#2E5C80] text-white font-bold rounded-2xl shadow-lg active:scale-95" onclick="executeApprove()">Yes, Approve</button>
+        </div>
+    </div>
+  </div>
+
+  <div id="rejectInputModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-[32px] p-8 w-full max-w-sm transform transition-all duration-300 scale-0 opacity-0 shadow-2xl" id="rejectInputContent">
+        <h3 class="text-xl font-bold text-center text-gray-900 mb-6" id="rejectTitle">Reject Request</h3>
+        <textarea id="rejectRemarkInput" rows="4" placeholder="Enter reason for rejection..." 
+                  class="w-full p-4 border-2 border-gray-100 rounded-2xl focus:border-red-500 outline-none text-sm font-medium bg-gray-50/50 mb-6 resize-none"></textarea>
+        <div class="flex gap-3">
+            <button class="flex-1 py-4 bg-gray-100 text-gray-500 font-bold rounded-2xl active:scale-95" onclick="closeRejectModal()">Cancel</button>
+            <button class="flex-1 py-4 bg-red-500 text-white font-bold rounded-2xl shadow-lg active:scale-95" onclick="executeReject()">Reject Now</button>
+        </div>
+    </div>
+  </div>
+
+  <div id="correctionSuccessModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[150] hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-[32px] p-8 w-full max-w-xs text-center transform scale-0 opacity-0 transition-all duration-300 shadow-2xl" id="correctionSuccessContent">
+      <img src="{% static 'images/check (1).png' %}" class="w-16 h-16 mx-auto mb-4" alt="Success">
+      <h3 class="text-xl font-bold text-gray-900 mb-2">Updated!</h3>
+      <p class="text-xs font-bold text-green-600 uppercase tracking-widest"><span id="correctedMinutes">0</span> Mins Corrected</p>
+    </div>
+  </div>
+
+  <div id="approvedModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[150] hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-[32px] p-8 w-full max-w-xs text-center transform scale-0 opacity-0 transition-all duration-300 shadow-2xl" id="approvedContent">
+      <i class="fa-solid fa-circle-check text-green-500 text-5xl mb-4"></i>
+      <h3 class="text-xl font-bold text-gray-900 mb-2">Approved</h3>
+      <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest" id="approvedDate">Request Processed</p>
+    </div>
+  </div>
+
+  <div id="rejectedModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[150] hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-[32px] p-8 w-full max-w-xs text-center transform scale-0 opacity-0 transition-all duration-300 shadow-2xl" id="rejectedContent">
+      <img src="{% static 'images/cross.png' %}" class="w-16 h-16 mx-auto mb-4" alt="Rejected">
+      <h3 class="text-xl font-bold text-gray-900 mb-2">Rejected</h3>
+      <p class="text-[10px] font-bold text-red-500 uppercase tracking-widest" id="rejectedDate">Request Rejected</p>
+    </div>
+  </div>
+
+  <script>
+  window.CURRENT_HOD = "{{ request.user.get_full_name|default:request.user.username }}";
+  function getCookie(name){let c=null;if(document.cookie!==""){const s=document.cookie.split(';');for(let i of s){i=i.trim();if(i.startsWith(name+"=")){c=decodeURIComponent(i.substring(name.length+1));}}}return c;}
+  const csrftoken = getCookie("csrftoken");
+
+  let pendingActionSl = null; 
+  let pendingActionDate = ""; 
+  let pendingActionOt = "";
+
+  /* ACTION MODAL TRIGGERS */
+  function openApproveModal(sl, date, ot) {
+      pendingActionSl = sl; pendingActionDate = date; pendingActionOt = ot;
+      document.getElementById("approveConfirmText").innerText = "Approve this OT request?";
+      showModal("approveConfirmModal", "approveConfirmContent");
+  }
+
+  function executeApprove() {
+      if(pendingActionSl) runSingleApprove(pendingActionSl);
+      closeApproveModal();
+  }
+
+  function openRejectModal(sl, date) {
+      pendingActionSl = sl; pendingActionDate = date;
+      document.getElementById("rejectRemarkInput").value = "";
+      document.getElementById("rejectTitle").innerText = "Reject Request";
+      showModal("rejectInputModal", "rejectInputContent");
+  }
+
+  function executeReject() {
+      const remark = document.getElementById("rejectRemarkInput").value;
+      if(!remark.trim()) { alert("Please enter a remark."); return; }
+      if(pendingActionSl) runSingleReject(pendingActionSl, remark);
+      closeRejectModal();
+  }
+
+  /* AJAX OPERATIONS */
+  async function runSingleApprove(sl){
+    try {
+        const res = await fetch("{% url 'hod_approve' %}",{
+            method:"POST", headers:{ "Content-Type":"application/json", "X-CSRFToken":csrftoken, "X-Requested-With":"XMLHttpRequest" },
+            body:JSON.stringify({ sl: sl, hod: window.CURRENT_HOD, remark:"" })
+        });
+        if(res.ok){ 
+            removeCard(sl); 
+            document.getElementById("approvedDate").textContent = pendingActionDate;
+            showModal("approvedModal", "approvedContent");
+            setTimeout(() => closeModalById('approvedModal', 'approvedContent'), 2000);
+        }
+    } catch(e) {}
+  }
+
+  async function runSingleReject(sl, remark){
+    try {
+        const res = await fetch("{% url 'hod_reject' %}",{
+            method:"POST", headers:{ "Content-Type":"application/json", "X-CSRFToken":csrftoken, "X-Requested-With":"XMLHttpRequest" },
+            body:JSON.stringify({ sl: sl, hod: window.CURRENT_HOD, remark: remark })
+        });
+        if(res.ok){ 
+            removeCard(sl); 
+            document.getElementById("rejectedDate").textContent = pendingActionDate;
+            showModal("rejectedModal", "rejectedContent");
+            setTimeout(() => closeModalById('rejectedModal', 'rejectedContent'), 2000);
+        }
+    } catch(e) {}
+  }
+
+  /* UI HELPERS */
+  function showModal(modalId, contentId) {
+      const modal = document.getElementById(modalId); 
+      const content = document.getElementById(contentId);
+      modal.classList.remove("hidden");
+      setTimeout(()=>{ content.classList.remove("scale-0","opacity-0"); content.classList.add("scale-100","opacity-100"); },10);
+  }
+
+  function closeModalById(modalId, contentId) {
+      const modal = document.getElementById(modalId); 
+      const content = document.getElementById(contentId);
+      content.classList.add("scale-0","opacity-0"); content.classList.remove("scale-100","opacity-100");
+      setTimeout(()=>{ modal.classList.add("hidden"); },300);
+  }
+
+  function closeApproveModal() { closeModalById("approveConfirmModal", "approveConfirmContent"); pendingActionSl = null; }
+  function closeRejectModal() { closeModalById("rejectInputModal", "rejectInputContent"); pendingActionSl = null; }
+
+  /* CORRECTION LOGIC */
+  let currentRequestId = null; let currentMinutes = 0;
+  function showCorrectionModal(sl, dateText, otMinutes){
+     currentRequestId = sl;
+     currentMinutes = parseInt(otMinutes || "0");
+     pendingActionDate = dateText;
+
+     document.getElementById("correctionDateDisplay").textContent = dateText;
+     document.getElementById("allowedOtText").textContent = currentMinutes.toString();
+     document.getElementById("correctionMinutes").value = currentMinutes;
+
+     showModal("correctionModal", "correctionContent");
+  }
+
+  function limitCorrection(input){ 
+      let val = parseInt(input.value || 0); 
+      if(val > currentMinutes){ input.value = currentMinutes; } 
+  } 
+
+  function closeCorrectionModal(){ 
+      closeModalById("correctionModal", "correctionContent"); 
+      document.getElementById("correctionMinutes").value = ""; 
+  } 
+
+  async function submitCorrection(){
+     const inputValue = document.getElementById("correctionMinutes").value.trim();
+     if (inputValue === "") { alert("Please enter corrected minutes"); return; }
+     const minutes = Number(inputValue);
+
+     if (isNaN(minutes) || minutes <= 0) { alert("Enter valid minutes greater than 0"); return; }
+     if (minutes > currentMinutes) { alert(`Cannot exceed allowed ${currentMinutes} minutes`); return; }
+
+     try {
+         const res = await fetch("{% url 'hod_correct' %}", {
+             method: "POST",
+             headers: { "Content-Type": "application/json", "X-CSRFToken": csrftoken, "X-Requested-With": "XMLHttpRequest" },
+             body: JSON.stringify({ sl: currentRequestId, minutes: minutes, hod: window.CURRENT_HOD, remark: "Correction" })
+         });
+
+         if (res.ok) {
+             closeCorrectionModal();
+             removeCard(currentRequestId);
+             document.getElementById("correctedMinutes").textContent = minutes;
+             showModal("correctionSuccessModal", "correctionSuccessContent");
+             setTimeout(() => closeModalById('correctionSuccessModal', 'correctionSuccessContent'), 2000);
+         } else {
+             alert("Server error. Try again.");
+         }
+     } catch (error) {
+         console.error("Correction error:", error);
+         alert("Network error");
+     }
+  }
+
+  function removeCard(sl){
+    const mobileCard = document.getElementById(`card_mobile_${sl}`);
+    const desktopRow = document.getElementById(`card_desktop_${sl}`);
+    
+    if(mobileCard) { 
+        mobileCard.classList.add("card-removed"); 
+        setTimeout(() => mobileCard.remove(), 300); 
+    }
+    if(desktopRow) {
+        desktopRow.style.opacity = '0';
+        desktopRow.style.transform = 'scale(0.95)';
+        desktopRow.style.transition = 'all 0.3s ease';
+        setTimeout(() => desktopRow.remove(), 300);
+    }
+  } 
+  </script> 
+</body>
+</html>
